@@ -1,0 +1,70 @@
+-- Week 1 MySQL Assignment: Library Management System
+-- 1. Create and select the database
+CREATE DATABASE IF NOT EXISTS library_db;
+USE library_db;
+
+-- 2. Create tables with primary keys, constraints, and foreign keys
+CREATE TABLE IF NOT EXISTS members (
+    member_id INT AUTO_INCREMENT PRIMARY KEY,
+    full_name VARCHAR(100) NOT NULL,
+    email VARCHAR(120) NOT NULL UNIQUE,
+    phone VARCHAR(25),
+    joined_date DATE NOT NULL DEFAULT (CURRENT_DATE)
+);
+
+CREATE TABLE IF NOT EXISTS books (
+    book_id INT AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(180) NOT NULL,
+    author VARCHAR(120) NOT NULL,
+    isbn VARCHAR(20) UNIQUE,
+    published_year YEAR,
+    copies_available INT NOT NULL DEFAULT 1 CHECK (copies_available >= 0)
+);
+
+CREATE TABLE IF NOT EXISTS loans (
+    loan_id INT AUTO_INCREMENT PRIMARY KEY,
+    member_id INT NOT NULL,
+    book_id INT NOT NULL,
+    loan_date DATE NOT NULL DEFAULT (CURRENT_DATE),
+    due_date DATE NOT NULL,
+    returned_date DATE NULL,
+    CONSTRAINT fk_loans_member
+        FOREIGN KEY (member_id) REFERENCES members(member_id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_loans_book
+        FOREIGN KEY (book_id) REFERENCES books(book_id)
+        ON DELETE RESTRICT
+);
+
+-- 3. Insert sample records
+INSERT INTO members (full_name, email, phone, joined_date) VALUES
+    ('Amina Hassan', 'amina.hassan@example.com', '+254712000111', '2026-10-01'),
+    ('David Ochieng', 'david.ochieng@example.com', '+254723000222', '2026-10-12'),
+    ('Grace Wanjiku', 'grace.wanjiku@example.com', '+254734000333', '2026-11-02');
+
+INSERT INTO books (title, author, isbn, published_year, copies_available) VALUES
+    ('Clean Code', 'Robert C. Martin', '9780132350884', 2008, 3),
+    ('Database Systems', 'Carlos Coronel', '9781337627900', 2018, 2),
+    ('Introduction to Algorithms', 'Thomas H. Cormen', '9780262046305', 2022, 4);
+
+INSERT INTO loans (member_id, book_id, loan_date, due_date, returned_date) VALUES
+    (1, 1, '2026-11-05', '2026-11-19', '2026-11-16'),
+    (2, 2, '2026-11-10', '2026-11-24', NULL),
+    (3, 3, '2026-11-15', '2026-11-29', NULL);
+
+-- 4. Update and query data to verify the database
+UPDATE books
+SET copies_available = copies_available - 1
+WHERE book_id = 2 AND copies_available > 0;
+
+SELECT
+    l.loan_id,
+    m.full_name AS borrower,
+    b.title AS book_title,
+    l.loan_date,
+    l.due_date,
+    l.returned_date
+FROM loans l
+JOIN members m ON l.member_id = m.member_id
+JOIN books b ON l.book_id = b.book_id
+ORDER BY l.loan_id;
